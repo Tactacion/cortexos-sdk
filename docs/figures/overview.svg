@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 440" width="920" height="440" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Overview: agent code calls Cortex or AsyncCortex, each sends its requests through SyncHTTP or AsyncHTTP to a separate cortex-engine HTTP API and turns the JSON that comes back into models. Both paths share the models in types.py and the exceptions in errors.py.">
+  <title>cortexos SDK overview: two client paths to one engine API</title>
+  <desc>Left to right: your agent code, the sync path (Cortex, SyncHTTP) and the async path (AsyncCortex, AsyncHTTP) inside the cortexos package, and the external cortex-engine. Models and Errors sit between the two paths because both use them.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#52514e"/>
+    </marker>
+  </defs>
+
+  <!-- background card: solid, so the figure also reads on a dark page -->
+  <rect x="0.5" y="0.5" width="919" height="439" rx="10" fill="#fcfcfb" stroke="#e1e0d9"/>
+
+  <!-- group panel: what lives inside the repo -->
+  <rect x="250" y="44" width="420" height="340" rx="10" fill="#f9f9f7" stroke="#e1e0d9"/>
+  <text x="266" y="66" font-size="12" fill="#898781">cortexos/ package (this repo)</text>
+
+  <!-- neutral box: the caller -->
+  <rect x="40" y="84" width="150" height="272" rx="8" fill="#ffffff" stroke="#c3c2b7" stroke-width="1.25"/>
+  <text x="115" y="216" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">Your agent code</text>
+  <text x="115" y="235" text-anchor="middle" font-size="12" fill="#52514e">sync or asyncio</text>
+
+  <!-- sync path -->
+  <rect x="270" y="84" width="150" height="64" rx="8" fill="#eaf3fd" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="345" y="112" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">Cortex</text>
+  <text x="345" y="131" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#52514e">client.py</text>
+
+  <rect x="500" y="84" width="150" height="64" rx="8" fill="#eaf3fd" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="575" y="112" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">SyncHTTP</text>
+  <text x="575" y="131" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#52514e">_http.py</text>
+
+  <!-- shared by both paths -->
+  <rect x="270" y="188" width="150" height="64" rx="8" fill="#eaf3fd" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="345" y="216" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">Models</text>
+  <text x="345" y="235" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#52514e">types.py</text>
+
+  <rect x="500" y="188" width="150" height="64" rx="8" fill="#eaf3fd" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="575" y="216" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">Errors</text>
+  <text x="575" y="235" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#52514e">errors.py</text>
+
+  <!-- async path -->
+  <rect x="270" y="292" width="150" height="64" rx="8" fill="#eaf3fd" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="345" y="320" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">AsyncCortex</text>
+  <text x="345" y="339" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#52514e">async_client.py</text>
+
+  <rect x="500" y="292" width="150" height="64" rx="8" fill="#eaf3fd" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="575" y="320" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">AsyncHTTP</text>
+  <text x="575" y="339" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#52514e">_http.py</text>
+
+  <!-- external box: the engine the SDK talks to but does not contain -->
+  <rect x="730" y="84" width="150" height="272" rx="8" fill="#fdf0ea" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="805" y="216" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">cortex-engine</text>
+  <text x="805" y="235" text-anchor="middle" font-size="12" fill="#52514e">HTTP API, /api/v1</text>
+
+  <!-- sync path arrows: request above, response below, 22px apart -->
+  <line x1="190" y1="105" x2="270" y2="105" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="220" y="95" text-anchor="middle" font-size="12" fill="#52514e">calls</text>
+  <line x1="270" y1="127" x2="190" y2="127" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="220" y="144" text-anchor="middle" font-size="12" fill="#52514e">models</text>
+
+  <line x1="420" y1="105" x2="500" y2="105" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="460" y="95" text-anchor="middle" font-size="12" fill="#52514e">request</text>
+  <line x1="500" y1="127" x2="420" y2="127" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="460" y="144" text-anchor="middle" font-size="12" fill="#52514e">response</text>
+
+  <line x1="650" y1="105" x2="730" y2="105" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="700" y="95" text-anchor="middle" font-size="12" fill="#52514e">HTTP</text>
+  <line x1="730" y1="127" x2="650" y2="127" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="700" y="144" text-anchor="middle" font-size="12" fill="#52514e">JSON</text>
+
+  <!-- async path arrows -->
+  <line x1="190" y1="313" x2="270" y2="313" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="220" y="303" text-anchor="middle" font-size="12" fill="#52514e">awaits</text>
+  <line x1="270" y1="335" x2="190" y2="335" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="220" y="352" text-anchor="middle" font-size="12" fill="#52514e">models</text>
+
+  <line x1="420" y1="313" x2="500" y2="313" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="460" y="303" text-anchor="middle" font-size="12" fill="#52514e">request</text>
+  <line x1="500" y1="335" x2="420" y2="335" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="460" y="352" text-anchor="middle" font-size="12" fill="#52514e">response</text>
+
+  <line x1="650" y1="313" x2="730" y2="313" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="700" y="303" text-anchor="middle" font-size="12" fill="#52514e">HTTP</text>
+  <line x1="730" y1="335" x2="650" y2="335" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="700" y="352" text-anchor="middle" font-size="12" fill="#52514e">JSON</text>
+
+  <!-- both clients build the same models, both HTTP classes raise the same errors -->
+  <line x1="345" y1="148" x2="345" y2="188" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="355" y="172" font-size="12" fill="#52514e">builds</text>
+  <line x1="345" y1="292" x2="345" y2="252" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="355" y="276" font-size="12" fill="#52514e">builds</text>
+
+  <line x1="575" y1="148" x2="575" y2="188" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="585" y="172" font-size="12" fill="#52514e">raises</text>
+  <line x1="575" y1="292" x2="575" y2="252" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="585" y="276" font-size="12" fill="#52514e">raises</text>
+
+  <!-- legend: the two box kinds that repeat -->
+  <rect x="40" y="404" width="14" height="14" rx="3" fill="#eaf3fd" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="62" y="416" font-size="12" fill="#52514e">this repo</text>
+  <rect x="140" y="404" width="14" height="14" rx="3" fill="#fdf0ea" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <text x="162" y="416" font-size="12" fill="#52514e">external service, not in this repo</text>
+</svg>

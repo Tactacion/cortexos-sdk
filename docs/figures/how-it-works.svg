@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 528" width="920" height="528" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Request sequence for one agent turn: remember() is one POST, recall() is one GET, the LLM call happens in the caller's own code, and check() is two POSTs chained by the transaction id.">
+  <title>One agent turn through the SDK: store, recall, answer, check</title>
+  <desc>Sequence diagram with three lifelines: your agent code, the Cortex or AsyncCortex client, and the cortex-engine server. Step 1 remember() sends POST /api/v1/memories. Step 2 recall() sends GET /api/v1/memories/search. Step 3 is the caller's own LLM call. Step 4 check() sends POST /api/v1/transactions and then POST /api/v1/attribution/{id}/cama.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#52514e"/>
+    </marker>
+  </defs>
+
+  <!-- background card: solid, so the figure also reads on a dark page -->
+  <rect x="0.5" y="0.5" width="919" height="527" rx="10" fill="#fcfcfb" stroke="#e1e0d9"/>
+
+  <!-- step bands -->
+  <rect x="24" y="92" width="872" height="80" rx="10" fill="#f9f9f7" stroke="#e1e0d9"/>
+  <text x="40" y="137" font-size="12" fill="#898781">1  store</text>
+  <rect x="24" y="182" width="872" height="80" rx="10" fill="#f9f9f7" stroke="#e1e0d9"/>
+  <text x="40" y="227" font-size="12" fill="#898781">2  recall</text>
+  <rect x="24" y="272" width="872" height="56" rx="10" fill="#f9f9f7" stroke="#e1e0d9"/>
+  <text x="40" y="305" font-size="12" fill="#898781">3  answer</text>
+  <rect x="24" y="338" width="872" height="162" rx="10" fill="#f9f9f7" stroke="#e1e0d9"/>
+  <text x="40" y="423" font-size="12" fill="#898781">4  check</text>
+
+  <!-- lifelines -->
+  <line x1="150" y1="80" x2="150" y2="508" stroke="#c3c2b7" stroke-width="1.25"/>
+  <line x1="460" y1="80" x2="460" y2="508" stroke="#c3c2b7" stroke-width="1.25"/>
+  <line x1="770" y1="80" x2="770" y2="508" stroke="#c3c2b7" stroke-width="1.25"/>
+
+  <!-- lifeline heads -->
+  <rect x="50" y="24" width="200" height="56" rx="8" fill="#ffffff" stroke="#c3c2b7" stroke-width="1.25"/>
+  <text x="150" y="48" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">Your agent code</text>
+  <text x="150" y="66" text-anchor="middle" font-size="12" fill="#52514e">the caller</text>
+
+  <rect x="360" y="24" width="200" height="56" rx="8" fill="#eaf3fd" stroke="#2a78d6" stroke-width="1.5"/>
+  <text x="460" y="48" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">Cortex / AsyncCortex</text>
+  <text x="460" y="66" text-anchor="middle" font-size="12" fill="#52514e">this repo</text>
+
+  <rect x="670" y="24" width="200" height="56" rx="8" fill="#fdf0ea" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="770" y="48" text-anchor="middle" font-size="14" font-weight="600" fill="#0b0b0b">cortex-engine</text>
+  <text x="770" y="66" text-anchor="middle" font-size="12" fill="#52514e">not in this repo</text>
+
+  <!-- 1 store: remember() is one POST -->
+  <line x1="150" y1="122" x2="460" y2="122" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="305" y="112" text-anchor="middle" font-size="12" fill="#52514e">remember(content, importance, tags)</text>
+  <line x1="460" y1="122" x2="770" y2="122" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="615" y="112" text-anchor="middle" font-size="12" fill="#52514e">POST /api/v1/memories</text>
+  <line x1="770" y1="144" x2="460" y2="144" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="615" y="161" text-anchor="middle" font-size="12" fill="#52514e">memory as JSON</text>
+  <line x1="460" y1="144" x2="150" y2="144" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="305" y="161" text-anchor="middle" font-size="12" fill="#52514e">Memory</text>
+
+  <!-- 2 recall: recall() is one GET -->
+  <line x1="150" y1="212" x2="460" y2="212" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="305" y="202" text-anchor="middle" font-size="12" fill="#52514e">recall(query, top_k)</text>
+  <line x1="460" y1="212" x2="770" y2="212" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="615" y="202" text-anchor="middle" font-size="12" fill="#52514e">GET /api/v1/memories/search</text>
+  <line x1="770" y1="234" x2="460" y2="234" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="615" y="251" text-anchor="middle" font-size="12" fill="#52514e">[{memory, similarity}, ...]</text>
+  <line x1="460" y1="234" x2="150" y2="234" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="305" y="251" text-anchor="middle" font-size="12" fill="#52514e">list of RecallResult</text>
+
+  <!-- 3 answer: the LLM call is the caller's own code, the SDK is not involved -->
+  <polyline points="150,290 186,290 186,312 150,312" fill="none" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="198" y="305" font-size="12" fill="#52514e">your LLM call, memories in the prompt</text>
+
+  <!-- 4 check: check() is attribute() then cama_attribute(), two POSTs -->
+  <line x1="150" y1="368" x2="460" y2="368" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="305" y="358" text-anchor="middle" font-size="12" fill="#52514e">check(query, response, memory_ids)</text>
+  <line x1="460" y1="368" x2="770" y2="368" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="615" y="358" text-anchor="middle" font-size="12" fill="#52514e">POST /api/v1/transactions</text>
+  <line x1="770" y1="390" x2="460" y2="390" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="615" y="407" text-anchor="middle" font-size="12" fill="#52514e">transaction id, scores</text>
+  <line x1="460" y1="446" x2="770" y2="446" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="615" y="436" text-anchor="middle" font-size="12" fill="#52514e">POST /api/v1/attribution/{id}/cama</text>
+  <line x1="770" y1="468" x2="460" y2="468" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="615" y="485" text-anchor="middle" font-size="12" fill="#52514e">claims, hallucination_index</text>
+  <line x1="460" y1="468" x2="150" y2="468" stroke="#52514e" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="305" y="485" text-anchor="middle" font-size="12" fill="#52514e">CAMAAttribution</text>
+</svg>
