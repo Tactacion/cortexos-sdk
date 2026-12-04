@@ -156,9 +156,6 @@ def test_memory_not_found_is_never_retried(sleeps):
     assert len(calls) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: client errors that map to plain CortexError (400, "
-                   "404 without memory_id, other 4xx) hit the `except CortexError` retry branch, "
-                   "so a bad request is sent max_retries times with backoff")
 @pytest.mark.parametrize("status", [400, 404])
 def test_plain_client_errors_are_not_retried(sleeps, status):
     calls = []
