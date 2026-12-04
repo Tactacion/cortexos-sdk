@@ -179,7 +179,8 @@ class AsyncCortex:
         ]
         if tags:
             tag_set = set(tags)
-            results = [r for r in results if tag_set.intersection(r.memory.tags)]
+            # opt: isdisjoint, not intersection - no throwaway set per result, stops at first match
+            results = [r for r in results if not tag_set.isdisjoint(r.memory.tags)]
         return results
 
     # ── Attribution ─────────────────────────────────────────────────────────
