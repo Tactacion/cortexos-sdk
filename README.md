@@ -110,8 +110,18 @@ cx = Cortex(
 ```bash
 # Unit tests (no server required)
 pip install "cortexos[dev]"
-pytest tests/test_client.py -v
+pytest tests/test_client.py tests/test_http.py -v
 
 # Integration tests (requires a running cortex-engine)
 pytest tests/test_integration.py -v
 ```
+
+- `tests/test_http.py` — status → exception mapping, retry/backoff loop (sync and async), headers. Needs only httpx and
+  pytest (uses `httpx.MockTransport` and `asyncio.run`), so it also runs without the dev extras.
+- `tests/test_client.py` — client methods against respx mocks (needs `respx`).
+- `tests/test_integration.py` — against a live server (needs `pytest-asyncio` and a running API).
+
+**Known bug, pinned as strict `xfail`:** 400 responses and 404s without a `memory_id` raise a plain `CortexError`, which the
+retry loop treats as retryable, so bad requests are re-sent with backoff.
+
+**Not covered here:** `types.py` model parsing beyond what `test_client.py` exercises.
