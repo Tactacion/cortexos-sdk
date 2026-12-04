@@ -104,7 +104,7 @@ class SyncHTTP:
                 return resp
             except (AuthError, MemoryNotFoundError, ValidationError):
                 raise  # Never retry these
-            except (RateLimitError, ServerError, CortexError) as exc:
+            except (RateLimitError, ServerError) as exc:
                 last_exc = exc
                 if attempt < self._max_retries - 1:
                     time.sleep(_BACKOFF_BASE * (2 ** attempt))
@@ -179,7 +179,7 @@ class AsyncHTTP:
                 return resp
             except (AuthError, MemoryNotFoundError, ValidationError):
                 raise
-            except (RateLimitError, ServerError, CortexError) as exc:
+            except (RateLimitError, ServerError) as exc:
                 last_exc = exc
                 if attempt < self._max_retries - 1:
                     await asyncio.sleep(_BACKOFF_BASE * (2 ** attempt))
