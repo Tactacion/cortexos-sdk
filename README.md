@@ -101,16 +101,34 @@ cx = Cortex(
     api_key="sk-...",           # Optional if server has no auth
     base_url="http://localhost:8000",
     timeout=30.0,               # Per-request timeout (seconds)
-    max_retries=3,              # Retries on 429/502/503/504
+    max_retries=3,              # Total attempts for replayable reads
 )
 ```
+
+### Retry safety
+
+`max_retries` counts total attempts (the existing SDK convention); zero
+continues to disable requests. Automatic retries apply only to GET, HEAD and
+OPTIONS, on transport failures or HTTP 429/500/502/503/504. POST, PATCH and
+DELETE are sent at most once per SDK call, because a lost response does not
+prove that the server failed to commit a mutation. This is an intentional
+behavior change: callers must reconcile ambiguous write outcomes before
+retrying. The SDK does not claim server-side idempotency or exactly-once
+execution, and replayable reads may still have server-side effects such as
+retrieval counters.
+
+Read retries use exponential backoff (0.5 seconds initially, capped at 60
+seconds) and honor valid `Retry-After` delays in seconds or HTTP-date format.
+If the requested delay exceeds 60 seconds, the response error is surfaced
+without retrying early. This is a per-delay cap, not an overall request deadline.
+`RateLimitError.retry_after` exposes the parsed delay even on the final attempt.
 
 ## Running tests
 
 ```bash
 # Unit tests (no server required)
 pip install "cortexos[dev]"
-pytest tests/test_client.py -v
+pytest tests/test_client.py tests/test_retry_safety.py -v
 
 # Integration tests (requires a running cortex-engine)
 pytest tests/test_integration.py -v
