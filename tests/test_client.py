@@ -294,16 +294,27 @@ def test_server_error_500():
 
 
 @respx.mock
-def test_retry_on_503_then_success():
-    respx.post(f"{BASE_URL}/api/v1/memories").mock(
+def test_retry_read_on_503_then_success():
+    route = respx.get(f"{BASE_URL}/api/v1/memories/mem-001").mock(
         side_effect=[
             httpx.Response(503, json={"detail": "temporarily unavailable"}),
-            httpx.Response(201, json=_MEMORY_DICT),
+            httpx.Response(200, json=_MEMORY_RESPONSE),
         ]
     )
-    cx = Cortex(agent_id=AGENT_ID, base_url=BASE_URL, max_retries=2)
-    mem = cx.remember("test")
-    assert mem.id == "mem-001"
+    with Cortex(agent_id=AGENT_ID, base_url=BASE_URL, max_retries=2) as cx:
+        assert cx.get("mem-001").id == "mem-001"
+    assert route.call_count == 2
+
+
+@respx.mock
+def test_remember_never_automatically_replays_503():
+    route = respx.post(f"{BASE_URL}/api/v1/memories").mock(
+        return_value=httpx.Response(503, json={"detail": "temporarily unavailable"})
+    )
+    with Cortex(agent_id=AGENT_ID, base_url=BASE_URL, max_retries=2) as cx:
+        with pytest.raises(ServerError):
+            cx.remember("test")
+    assert route.call_count == 1
 
 
 # ── Async client tests ─────────────────────────────────────────────────────

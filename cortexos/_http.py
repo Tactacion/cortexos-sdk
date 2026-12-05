@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import math
 import time
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -17,8 +19,41 @@ from cortexos.errors import (
 )
 
 _DEFAULT_RETRIES = 3
-_RETRY_STATUSES = {429, 502, 503, 504}
+_RETRY_STATUSES = {429, 500, 502, 503, 504}
+_REPLAYABLE_METHODS = {"GET", "HEAD", "OPTIONS"}
+_MAX_BACKOFF = 60.0
 _BACKOFF_BASE = 0.5  # seconds
+
+
+
+def _retry_after(response: httpx.Response) -> float | None:
+    value = response.headers.get("Retry-After")
+    if not value:
+        return None
+    try:
+        delay = float(value)
+        return delay if math.isfinite(delay) and delay >= 0 else None
+    except ValueError:
+        try:
+            when = parsedate_to_datetime(value)
+            if when.tzinfo is None:
+                return None
+            return max(0.0, when.timestamp() - time.time())
+        except (ValueError, TypeError, OverflowError, OSError):
+            return None
+
+
+def _backoff(attempt: int) -> float:
+    return min(_MAX_BACKOFF, _BACKOFF_BASE * (2 ** min(attempt, 7)))
+
+
+def _retry_delay(response: httpx.Response, attempt: int) -> float | None:
+    if response.status_code not in _RETRY_STATUSES:
+        return None
+    delay = max(_backoff(attempt), _retry_after(response) or 0.0)
+    # Do not retry earlier than the server requested. Return the HTTP error
+    # instead of sleeping indefinitely when Retry-After exceeds our budget.
+    return delay if delay <= _MAX_BACKOFF else None
 
 
 def _build_headers(api_key: str | None) -> dict[str, str]:
@@ -45,11 +80,7 @@ def _raise_for_status(resp: httpx.Response, memory_id: str | None = None) -> Non
         raise ValidationError(f"Validation error: {body[:300]}", status_code=422, response_body=body)
 
     if resp.status_code == 429:
-        retry_after: float | None = None
-        try:
-            retry_after = float(resp.headers.get("Retry-After", ""))
-        except (ValueError, TypeError):
-            pass
+        retry_after = _retry_after(resp)
         raise RateLimitError(retry_after=retry_after, status_code=429, response_body=body)
 
     if resp.status_code >= 500:
@@ -93,30 +124,26 @@ class SyncHTTP:
         memory_id: str | None = None,
         **kwargs: Any,
     ) -> httpx.Response:
-        last_exc: Exception | None = None
-        for attempt in range(self._max_retries):
+        attempts = self._max_retries
+        if method.upper() not in _REPLAYABLE_METHODS:
+            attempts = min(attempts, 1)
+        for attempt in range(attempts):
             try:
                 resp = self._client.request(method, path, **kwargs)
-                if resp.status_code in _RETRY_STATUSES and attempt < self._max_retries - 1:
-                    time.sleep(_BACKOFF_BASE * (2 ** attempt))
-                    continue
-                _raise_for_status(resp, memory_id=memory_id)
-                return resp
-            except (AuthError, MemoryNotFoundError, ValidationError):
-                raise  # Never retry these
-            except (RateLimitError, ServerError, CortexError) as exc:
-                last_exc = exc
-                if attempt < self._max_retries - 1:
-                    time.sleep(_BACKOFF_BASE * (2 ** attempt))
-            except httpx.TimeoutException as exc:
-                last_exc = CortexError(f"Request timed out: {exc}")
-                if attempt < self._max_retries - 1:
-                    time.sleep(_BACKOFF_BASE * (2 ** attempt))
             except httpx.RequestError as exc:
-                last_exc = CortexError(f"Connection error: {exc}")
-                if attempt < self._max_retries - 1:
-                    time.sleep(_BACKOFF_BASE * (2 ** attempt))
-        raise last_exc or CortexError("Request failed after retries")
+                if attempt < attempts - 1:
+                    time.sleep(_backoff(attempt))
+                    continue
+                label = "Request timed out" if isinstance(exc, httpx.TimeoutException) else "Connection error"
+                raise CortexError(f"{label}: {exc}") from exc
+            if attempt < attempts - 1:
+                delay = _retry_delay(resp, attempt)
+                if delay is not None:
+                    time.sleep(delay)
+                    continue
+            _raise_for_status(resp, memory_id=memory_id)
+            return resp
+        raise CortexError("Request failed after retries")
 
     def get(self, path: str, **kwargs: Any) -> httpx.Response:
         return self.request("GET", path, **kwargs)
@@ -168,30 +195,26 @@ class AsyncHTTP:
     ) -> httpx.Response:
         import asyncio
 
-        last_exc: Exception | None = None
-        for attempt in range(self._max_retries):
+        attempts = self._max_retries
+        if method.upper() not in _REPLAYABLE_METHODS:
+            attempts = min(attempts, 1)
+        for attempt in range(attempts):
             try:
                 resp = await self._client.request(method, path, **kwargs)
-                if resp.status_code in _RETRY_STATUSES and attempt < self._max_retries - 1:
-                    await asyncio.sleep(_BACKOFF_BASE * (2 ** attempt))
-                    continue
-                _raise_for_status(resp, memory_id=memory_id)
-                return resp
-            except (AuthError, MemoryNotFoundError, ValidationError):
-                raise
-            except (RateLimitError, ServerError, CortexError) as exc:
-                last_exc = exc
-                if attempt < self._max_retries - 1:
-                    await asyncio.sleep(_BACKOFF_BASE * (2 ** attempt))
-            except httpx.TimeoutException as exc:
-                last_exc = CortexError(f"Request timed out: {exc}")
-                if attempt < self._max_retries - 1:
-                    await asyncio.sleep(_BACKOFF_BASE * (2 ** attempt))
             except httpx.RequestError as exc:
-                last_exc = CortexError(f"Connection error: {exc}")
-                if attempt < self._max_retries - 1:
-                    await asyncio.sleep(_BACKOFF_BASE * (2 ** attempt))
-        raise last_exc or CortexError("Request failed after retries")
+                if attempt < attempts - 1:
+                    await asyncio.sleep(_backoff(attempt))
+                    continue
+                label = "Request timed out" if isinstance(exc, httpx.TimeoutException) else "Connection error"
+                raise CortexError(f"{label}: {exc}") from exc
+            if attempt < attempts - 1:
+                delay = _retry_delay(resp, attempt)
+                if delay is not None:
+                    await asyncio.sleep(delay)
+                    continue
+            _raise_for_status(resp, memory_id=memory_id)
+            return resp
+        raise CortexError("Request failed after retries")
 
     async def get(self, path: str, **kwargs: Any) -> httpx.Response:
         return await self.request("GET", path, **kwargs)
